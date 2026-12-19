@@ -1,11 +1,14 @@
 # Le récif des poissons
 
+**▶ Jouer : https://massfr.github.io/jeu-poissons/**
+
 Jeu pour smartphone destiné aux enfants de 4 à 6 ans, dans un style papier découpé.
 Il n'y a pas de texte à lire, pas d'échec, pas de pub et pas d'achat intégré, et toutes les consignes sont dites à voix haute.
 
 ## Contenu
 
 - **Accueil, le récif** : on y retrouve tous les poissons créés par l'enfant, qui restent d'une partie à l'autre. L'écran montre un compteur, un bouton + pour créer un poisson et une barre qui ouvre les 7 mini-jeux.
+- **Le choix du jeu** : une grande grille où chaque jeu a sa petite scène animée. Au premier toucher, le nom du jeu est dit à voix haute, et au deuxième le jeu se lance.
 - **Les 7 mini-jeux** : l'aquarium à nourrir, la pêche aux couleurs, le poisson qui suit le doigt, Crée ton poisson, le tri marin, le cache-cache sous-marin et le concert de poissons.
 
 ## Technique
