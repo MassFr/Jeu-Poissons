@@ -1,0 +1,17 @@
+# Le récif des poissons
+
+Jeu pour smartphone destiné aux enfants de 4 à 6 ans, dans un style papier découpé.
+Il n'y a pas de texte à lire, pas d'échec, pas de pub et pas d'achat intégré, et toutes les consignes sont dites à voix haute.
+
+## Contenu
+
+- **Accueil, le récif** : on y retrouve tous les poissons créés par l'enfant, qui restent d'une partie à l'autre. L'écran montre un compteur, un bouton + pour créer un poisson et une barre qui ouvre les 7 mini-jeux.
+- **Les 7 mini-jeux** : l'aquarium à nourrir, la pêche aux couleurs, le poisson qui suit le doigt, Crée ton poisson, le tri marin, le cache-cache sous-marin et le concert de poissons.
+
+## Technique
+
+Tout le jeu tient dans un seul fichier, `index.html`, en HTML, CSS et JavaScript, sans dépendance.
+Les poissons sont enregistrés dans le `localStorage` du navigateur. Quand le jeu tourne comme artifact Claude, ils sont aussi enregistrés dans la base de l'artifact.
+La voix vient de la synthèse vocale du navigateur, en français, ou de la voix Claude quand elle est disponible.
+
+Pour jouer, il suffit d'ouvrir `index.html` dans un navigateur.
