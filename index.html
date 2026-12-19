@@ -189,7 +189,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <label class="vtog"><input type="checkbox" id="vfish"> Chaque poisson parle avec sa propre voix</label>
     <p class="vnote" id="vnote"></p>
     <h2 style="margin-top:14px">Musique de fond</h2>
-    <div class="vrow" id="mpick"><button data-m="none">Aucune</button><button data-m="recif">Musique du récif</button><button data-m="perso">Ma musique</button></div>
+    <div class="vrow" id="mpick"><button data-m="none">Aucune</button><button data-m="recif">Musique du récif</button><button data-m="lune">Au clair de la lune</button><button data-m="perso">Ma musique</button></div>
     <div class="vrow"><label class="vfile"><input type="file" id="mfile" accept="audio/*">Choisir un fichier audio…</label></div>
     <p class="vnote" id="mname"></p>
     <label class="vslide">Volume <input type="range" id="mvol" min="0" max="1" step="0.05"></label>
@@ -298,20 +298,27 @@ const sfx={
 
 /* ---------- musique de fond ---------- */
 /* « Musique du récif » : air original composé pour le jeu (do, la mineur, fa, sol), synthé joyeux à 132 bpm */
-const MEL=[72,0,76,79,76,0,74,72, 69,0,72,76,74,0,72,69, 65,69,72,0,74,72,69,0, 71,0,74,79,77,74,71,0];
-const BASS=[48,45,41,43],CHORD=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+/* chaque morceau : tempo, mélodie en [note, durée en croches], basse et accord par mesure de 8 croches */
+const C_=[60,64,67],G_=[55,59,62],AM=[57,60,64],F_=[53,57,60];
+const SONGS={
+  recif:{bpm:132,mel:[[72,2],[76,1],[79,1],[76,2],[74,1],[72,1],[69,2],[72,1],[76,1],[74,2],[72,1],[69,1],[65,1],[69,1],[72,2],[74,1],[72,1],[69,2],[71,2],[74,1],[79,1],[77,1],[74,1],[71,2]],bass:[48,45,41,43],chord:[C_,AM,F_,G_],kick:true},
+  /* Au clair de la lune : air traditionnel (domaine public), arrangement du jeu */
+  lune:{bpm:104,mel:(()=>{const A=[[72,2],[72,2],[72,2],[74,2],[76,4],[74,4],[72,2],[76,2],[74,2],[74,2],[72,8]],B=[[74,2],[74,2],[74,2],[74,2],[69,4],[69,4],[74,2],[72,2],[71,2],[69,2],[67,8]];return [...A,...A,...B,...A]})(),
+    bass:[48,43,48,48, 48,43,48,48, 43,45,43,43, 48,43,48,48],chord:[C_,G_,C_,C_, C_,G_,C_,C_, G_,AM,G_,G_, C_,G_,C_,C_],kick:false}
+};
+function songMap(sg){if(sg.map)return sg.map;const m={};let t=0;sg.mel.forEach(([n,d])=>{m[t]=[n,d];t+=d});sg.len=sg.bass.length*8;sg.map=m;return m}
 const mid=n=>440*Math.pow(2,(n-69)/12);
 let musGain=null,musTimer=null,musStep=0,musNext=0,musAudio=null,musURL=null,musBlob=null;
 function mGain(){const c=ac();if(!c)return null;if(!musGain){musGain=c.createGain();musGain.connect(c.destination)}musGain.gain.value=VS.mvol*.5;return musGain}
 function mNote(f,t,d,type,v,cut){const c=AC,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);let n=o;if(cut){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;o.connect(fl);n=fl}n.connect(g).connect(musGain);o.start(t);o.stop(t+d+.05)}
-function synthTick(){const c=AC;if(!c)return;const e=60/132/2;while(musNext<c.currentTime+.15){const st=musStep%32,bar=Math.floor(st/8),t=musNext;
-  mNote(mid(BASS[bar]+(st%2?12:0)),t,e*.9,'triangle',.32,900);
-  if(st%2)CHORD[bar].forEach(n=>mNote(mid(n),t,e*.6,'square',.045,1800));
-  if(MEL[st])mNote(mid(MEL[st]),t,e*1.6,'triangle',.14,3000);
-  if(st%4===0)mNote(90,t,.12,'sine',.25);
+function synthTick(){const c=AC,sg=SONGS[VS.music];if(!c||!sg)return;const map=songMap(sg),e=60/sg.bpm/2;while(musNext<c.currentTime+.15){const st=musStep%sg.len,bar=Math.floor(st/8),t=musNext;
+  mNote(mid(sg.bass[bar]+(st%2?12:0)),t,e*.9,'triangle',.3,900);
+  if(st%2)sg.chord[bar].forEach(n=>mNote(mid(n),t,e*.6,'square',.04,1800));
+  const m=map[st];if(m)mNote(mid(m[0]),t,e*m[1]*.95+.05,'triangle',.15,3000);
+  if(sg.kick&&st%4===0)mNote(90,t,.12,'sine',.25);
   musStep++;musNext+=e}}
 function musicStop(){if(musTimer){clearInterval(musTimer);musTimer=null}if(musAudio){musAudio.pause()}}
-function musicStart(){musicStop();if(VS.music==='recif'){const g=mGain();if(!g)return;musStep=0;musNext=AC.currentTime+.05;musTimer=setInterval(synthTick,40);synthTick()}
+function musicStart(){musicStop();if(SONGS[VS.music]){const g=mGain();if(!g)return;musStep=0;musNext=AC.currentTime+.05;musTimer=setInterval(synthTick,40);synthTick()}
   else if(VS.music==='perso'&&musURL){if(!musAudio){musAudio=new Audio();musAudio.loop=true}if(musAudio.src!==musURL)musAudio.src=musURL;musAudio.volume=VS.mvol;musAudio.play().catch(()=>{})}}
 function musicVol(){if(musGain)musGain.gain.value=VS.mvol*.5;if(musAudio)musAudio.volume=VS.mvol}
 /* le fichier choisi reste dans ce navigateur (IndexedDB), il n'est envoyé nulle part */
@@ -330,7 +337,7 @@ const VKEY='recif-voix-v1';
 const PRESETS={normale:{pitch:1,rate:.95},douce:{pitch:1.1,rate:.82},dessin:{pitch:1.6,rate:1.08}};
 const CLAUDE_VOICES=[['airy','Claude · légère'],['rounded','Claude · ronde'],['buttery','Claude · douce'],['glassy','Claude · claire']];
 let VS={voice:'auto',pitch:1.1,rate:.92,fish:true,music:'none',mvol:.35};
-try{const v=JSON.parse(localStorage.getItem(VKEY));if(v&&typeof v==='object')VS=Object.assign(VS,{voice:typeof v.voice==='string'?v.voice:'auto',pitch:+v.pitch||1.1,rate:+v.rate||.92,fish:v.fish!==false,music:['none','recif','perso'].includes(v.music)?v.music:'none',mvol:clamp(+v.mvol||.35,0,1)})}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(VKEY));if(v&&typeof v==='object')VS=Object.assign(VS,{voice:typeof v.voice==='string'?v.voice:'auto',pitch:+v.pitch||1.1,rate:+v.rate||.92,fish:v.fish!==false,music:['none','recif','lune','perso'].includes(v.music)?v.music:'none',mvol:clamp(+v.mvol||.35,0,1)})}catch(e){}
 function saveVS(){try{localStorage.setItem(VKEY,JSON.stringify(VS))}catch(e){}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function devVoices(){try{return speechSynthesis.getVoices()}catch(e){return[]}}
