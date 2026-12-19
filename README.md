@@ -9,7 +9,12 @@ Il n'y a pas de texte à lire, pas d'échec, pas de pub et pas d'achat intégré
 
 - **Accueil, le récif** : on y retrouve tous les poissons créés par l'enfant, qui restent d'une partie à l'autre. L'écran montre un compteur, un bouton orange + pour créer un poisson et un bouton vert ▶ pour choisir un jeu.
 - **Le choix du jeu** : une grande grille où chaque jeu a sa petite scène animée. Au premier toucher, le nom du jeu est dit à voix haute, et au deuxième le jeu se lance.
-- **Les 7 mini-jeux** : l'aquarium à nourrir, la pêche aux couleurs, le poisson qui suit le doigt, Crée ton poisson, le tri marin, le cache-cache sous-marin et le concert de poissons.
+- **Les 7 mini-jeux** : l'aquarium à nourrir, la pêche aux couleurs, le poisson qui suit le doigt, Crée ton poisson (couleur, taille petit, moyen ou grand, dessins), le tri marin, le cache-cache sous-marin et le concert de poissons.
+
+## Voix
+
+- Le bouton de réglages, sur l'accueil, à côté du haut-parleur, est réservé aux parents. On y choisit la voix qui lit les consignes parmi les voix installées sur l'appareil, sa hauteur et sa vitesse, ou l'un des styles tout prêts : Normale, Douce ou Dessin animé.
+- Chaque poisson parle avec sa propre voix, plus aiguë pour les petits et plus grave pour les grands. On peut couper ces voix dans les réglages.
 
 ## Technique
 

@@ -48,6 +48,24 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .topbar{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;z-index:20}
 .counter{display:flex;align-items:center;gap:8px;padding:6px 18px 6px 12px;border-radius:32px;font-family:'Patrick Hand',cursive;font-size:34px;line-height:1}
 .topbar .round{position:static}
+.tright{display:flex;gap:12px}
+#vset{width:52px;height:52px;align-self:center}
+.vpanel{position:fixed;inset:0;z-index:100;background:rgba(46,36,25,.45);display:flex;align-items:center;justify-content:center;padding:14px;touch-action:auto}
+.vpanel[hidden]{display:none}
+.vpanel *{touch-action:manipulation}
+.vcard{background:var(--pa);box-shadow:var(--sh);border-radius:22px;padding:18px 18px 16px;width:min(440px,100%);max-height:100%;overflow:auto;font-size:16px;user-select:text;-webkit-user-select:text}
+.vcard h2{font-family:'Patrick Hand',cursive;font-weight:400;font-size:34px;line-height:1.05;margin:0 0 6px}
+.vlabel{margin:12px 0 6px;font-weight:800}
+.vlist{display:flex;flex-wrap:wrap;gap:8px}
+.vlist button,.vrow button{min-height:44px;padding:8px 14px;border-radius:14px;background:#fff;box-shadow:2px 3px 0 rgba(40,30,20,.25);font-weight:600}
+.vlist button.sel,.vrow button.sel{background:var(--oc);color:#fff}
+.vrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.vslide{display:flex;align-items:center;gap:12px;margin-top:12px;font-weight:800}
+.vslide input{flex:1;height:44px;accent-color:#E2602A}
+.vtog{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:44px}
+.vtog input{width:24px;height:24px;accent-color:#E2602A}
+.vnote{font-size:14px;color:#5A4632;margin:8px 0 4px}
+.vrow .vmain{background:#E2602A;color:#fff}
 #plus{background:#E2602A}
 #plus.pulse{animation:pulse 1.3s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
@@ -148,13 +166,28 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <div class="layer" id="reef"></div>
   <div class="topbar">
     <div class="counter paper" id="counter" role="img" aria-label="0 poisson"><span id="cIcon"></span><span id="cNum">0</span></div>
-    <button class="round" id="homeSay" aria-label="Écouter"></button>
+    <div class="tright"><button class="round" id="vset" aria-label="Réglages des voix (parents)"></button><button class="round" id="homeSay" aria-label="Écouter"></button></div>
   </div>
   <div class="hbtns">
     <button id="plus" aria-label="Créer un nouveau poisson"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="games" aria-label="Jouer à un jeu"><svg width="52" height="52" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
   </div>
 </section>
+
+<div id="vpanel" class="vpanel" hidden>
+  <div class="vcard" role="dialog" aria-modal="true" aria-labelledby="vtitle">
+    <h2 id="vtitle">Voix du jeu</h2>
+    <p class="vlabel">Voix qui lit les consignes</p>
+    <div class="vlist" id="vlist"></div>
+    <p class="vlabel">Style</p>
+    <div class="vrow" id="vpre"><button data-pre="normale">Normale</button><button data-pre="douce">Douce</button><button data-pre="dessin">Dessin animé</button></div>
+    <label class="vslide">Hauteur <input type="range" id="vpitch" min="0.5" max="2" step="0.05"></label>
+    <label class="vslide">Vitesse <input type="range" id="vrate" min="0.6" max="1.4" step="0.05"></label>
+    <label class="vtog"><input type="checkbox" id="vfish"> Chaque poisson parle avec sa propre voix</label>
+    <p class="vnote" id="vnote"></p>
+    <div class="vrow"><button id="vtest" class="vmain">Écouter</button><button id="vclose">Fermer</button></div>
+  </div>
+</div>
 
 <section id="pick" class="screen" aria-label="Choisis un jeu">
   <div class="layer" id="pickDecor"></div>
@@ -176,6 +209,7 @@ const COL={orange:'#F08A3C',bleu:'#7CB9E8',jaune:'#F2C14E',rouge:'#E35D6A',vert:
 const BODY=Object.values(COL);
 const PATC=['#FFF3DD','#F2C14E','#E35D6A','#4F86B5','#5FA36A','#2E2419'];
 const PATS=['aucun','rayures','pois','ventre'];
+const SIZES=[.7,1,1.35];
 const PLUR={orange:'orange',bleu:'bleus',jaune:'jaunes',rouge:'rouges',vert:'verts',violet:'violets',rose:'roses'};
 const DEF=[{b:'#F08A3C',p:'rayures',pc:'#FFF3DD'},{b:'#7CB9E8',p:'pois',pc:'#FFF3DD'},{b:'#F2C14E',p:'ventre',pc:'#FFF3DD'},{b:'#E35D6A',p:'pois',pc:'#F2C14E'},{b:'#5FA36A',p:'rayures',pc:'#F2C14E'},{b:'#9A7BC4',p:'ventre',pc:'#FFF3DD'},{b:'#F2A5B8',p:'rayures',pc:'#FFF3DD'}];
 const ICON={
@@ -214,8 +248,8 @@ function setU(){document.documentElement.style.setProperty('--u',U())}setU();add
 
 /* ---------- mémoire des poissons ---------- */
 const LS='recif-poissons-v1';
-const valid=f=>f&&typeof f.id==='string'&&/^[a-z0-9]{4,30}$/.test(f.id)&&BODY.includes(f.b)&&PATS.includes(f.p)&&PATC.includes(f.pc);
-const clean=f=>({id:f.id,b:f.b,p:f.p,pc:f.pc,t:Number(f.t)||0});
+const valid=f=>f&&typeof f.id==='string'&&/^[a-z0-9]{4,30}$/.test(f.id)&&BODY.includes(f.b)&&PATS.includes(f.p)&&PATC.includes(f.pc)&&(f.s===undefined||SIZES.includes(f.s));
+const clean=f=>({id:f.id,b:f.b,p:f.p,pc:f.pc,s:SIZES.includes(f.s)?f.s:1,t:Number(f.t)||0});
 let fishes=[];
 try{fishes=(JSON.parse(localStorage.getItem(LS))||[]).filter(valid).map(clean)}catch(e){}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(fishes))}catch(e){}}
@@ -257,9 +291,26 @@ const sfx={
 /* ---------- voix ---------- */
 let TTS=null,sayId=0;
 if(window.claude&&claude.use)claude.use('tts').then(t=>{TTS=t}).catch(()=>{});
-function fallbackSay(text){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.92;u.pitch=1.15;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+/* réglages de voix, gardés sur l'appareil */
+const VKEY='recif-voix-v1';
+const PRESETS={normale:{pitch:1,rate:.95},douce:{pitch:1.1,rate:.82},dessin:{pitch:1.6,rate:1.08}};
+const CLAUDE_VOICES=[['airy','Claude · légère'],['rounded','Claude · ronde'],['buttery','Claude · douce'],['glassy','Claude · claire']];
+let VS={voice:'auto',pitch:1.1,rate:.92,fish:true};
+try{const v=JSON.parse(localStorage.getItem(VKEY));if(v&&typeof v==='object')VS=Object.assign(VS,{voice:typeof v.voice==='string'?v.voice:'auto',pitch:+v.pitch||1.1,rate:+v.rate||.92,fish:v.fish!==false})}catch(e){}
+function saveVS(){try{localStorage.setItem(VKEY,JSON.stringify(VS))}catch(e){}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function devVoices(){try{return speechSynthesis.getVoices()}catch(e){return[]}}
+function frVoices(){return devVoices().filter(v=>/^fr/i.test(v.lang))}
+function pickDevVoice(){const all=devVoices();return all.find(v=>v.voiceURI===VS.voice)||frVoices()[0]||null}
+function fallbackSay(text,pitch=VS.pitch,rate=VS.rate){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=rate;u.pitch=pitch;const v=pickDevVoice();if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}catch(e){}}
+function claudeVoice(){if(!TTS)return null;if(VS.voice==='auto')return 'airy';if(VS.voice.startsWith('claude:'))return VS.voice.slice(7);return null}
 function hush(){try{TTS&&TTS.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
-function say(text){const my=++sayId;hush();if(TTS){TTS.speak(text,{language:'fr',voice:'airy',rate:.95}).catch(e=>{if(my===sayId&&!(e&&e.code==='viewer_stopped')){try{TTS.stop()}catch(x){}fallbackSay(text)}})}else fallbackSay(text)}
+function say(text){const my=++sayId;hush();const cv=claudeVoice();if(cv){TTS.speak(text,{language:'fr',voice:cv,rate:clamp(VS.rate,.7,1.5)}).catch(e=>{if(my===sayId&&!(e&&e.code==='viewer_stopped')){try{TTS.stop()}catch(x){}fallbackSay(text)}})}else fallbackSay(text)}
+/* chaque poisson a sa voix : hauteur tirée de ses couleurs, plus aiguë s'il est petit */
+function fishPitch(f,size=1){size=clamp(size,.6,1.4);const k=(f.b+f.p+f.pc).split('').reduce((a,c)=>(a*31+c.charCodeAt(0))%997,7);return clamp(1.75-size*.55+(k%7)*.09,.6,2)}
+let lastFishTalk=0;
+function fishSay(text,f,size=1,gap=0){if(!VS.fish)return;const t=Date.now();if(t-lastFishTalk<gap)return;lastFishTalk=t;++sayId;hush();fallbackSay(text,fishPitch(f,size),clamp(VS.rate*1.08,.6,1.5))}
+const HELLO=['Bonjour !','Glou glou !','Coucou !','Je suis content !','Hi hi hi !','Tu joues avec moi ?','Bloup !','Regarde comme je nage !'];
 let curVoice='';
 function instruct(t){curVoice=t;say(t)}
 
@@ -279,7 +330,7 @@ function celebrate(p){sfx.fanfare();for(let i=0;i<22;i++){const d=document.creat
 /* ---------- poisson qui nage ---------- */
 class Swimmer{
   constructor(parent,f,o={}){
-    this.f=f;this.w=o.w||110;this.h=this.w*.625;this.area=o.area||defArea;this.sp=(o.speed||1)*(.6+Math.random()*.7);
+    this.f=f;this.w=(o.w||110)*(o.sized?(f.s||1):1);this.h=this.w*.625;this.area=o.area||defArea;this.sp=(o.speed||1)*(.6+Math.random()*.7);
     this.el=document.createElement('div');this.el.className='swimmer';
     this.el.innerHTML=`<div class="bob" style="animation-delay:${-Math.random()*3}s"><div class="flip">${fishSVG(f,{w:this.w})}</div></div>`;
     this.flip=this.el.querySelector('.flip');parent.appendChild(this.el);
@@ -387,13 +438,38 @@ function renderHome(newId){
   document.getElementById('plus').classList.toggle('pulse',n===0);
   const w=Math.max(54,Math.min(130,150-n*4))*U();
   const area=(fw,fh)=>({x0:6,y0:H()*.12,x1:W()-6-fw,y1:H()-240-fh});
-  homeSw=fishes.map(f=>{const s=new Swimmer(reef,f,{w:w*(.85+Math.random()*.3),area,speed:.8});s.el.addEventListener('pointerdown',()=>{s.wiggle();sfx.bloop();const c=s.center();bubbles(reef,c.x,c.y-10,4);s.pick()});return s});
+  homeSw=fishes.map(f=>{const s=new Swimmer(reef,f,{w:w*(.92+Math.random()*.16),area,speed:.8,sized:true});s.el.addEventListener('pointerdown',()=>{s.wiggle();sfx.bloop();const c=s.center();bubbles(reef,c.x,c.y-10,4);s.pick();fishSay(rnd(HELLO),s.f,s.f.s||1)});return s});
   ticks.add(dt=>homeSw.forEach(s=>s.tick(dt)));
   if(newId){const s=homeSw.find(s=>s.f.id===newId);if(s){s.x=-s.w;s.y=H()*.35;s.tx=W()*.4;s.ty=H()*.35;s.place();later(()=>{const c=s.center();bubbles(reef,c.x,c.y,8);pop(reef,c.x,c.y-40,ICON.heart(48))},1500)}}
 }
 function homeVoice(){return fishes.length?(fishes.length===1?"Voici ton poisson ! Touche le bouton orange pour en créer un autre, ou le bouton vert pour jouer.":`Voici tes ${fishes.length} poissons ! Touche le bouton orange pour en créer un autre, ou le bouton vert pour jouer.`):"Bienvenue dans ton récif ! Touche le bouton orange pour créer ton premier poisson, ou le bouton vert pour jouer."}
 function goHome(newId,talk){show('home');renderHome(newId);curVoice=homeVoice();if(talk)say(curVoice)}
 document.getElementById('homeSay').addEventListener('click',()=>say(homeVoice()));
+/* panneau des voix (pour les parents) */
+const vp=document.getElementById('vpanel'),$v=i=>document.getElementById(i);
+document.getElementById('vset').innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2E2419" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>';
+function fillVoices(){
+  const opts=[];
+  if(TTS)CLAUDE_VOICES.forEach(([k,n])=>opts.push(['claude:'+k,n]));
+  const fr=frVoices();(fr.length?fr:devVoices().slice(0,8)).forEach(v=>opts.push([v.voiceURI,v.name.replace(/^(Microsoft|Google)\s*/,'')]));
+  const cur=VS.voice==='auto'?(TTS?'claude:airy':(pickDevVoice()||{}).voiceURI):VS.voice;
+  const list=$v('vlist');list.innerHTML='';
+  if(!opts.length){list.textContent='Aucune voix trouvée sur cet appareil.';return}
+  opts.forEach(([id,name])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.v=id;if(id===cur)b.classList.add('sel');list.appendChild(b)});
+  $v('vnote').textContent=(TTS?'Les voix Claude ne changent pas de hauteur. ':'')+'Les voix des poissons utilisent les voix de cet appareil.'+(fr.length?'':' Aucune voix française n’est installée sur cet appareil.');
+}
+function syncV(){$v('vpitch').value=VS.pitch;$v('vrate').value=VS.rate;$v('vfish').checked=VS.fish;document.querySelectorAll('#vpre button').forEach(b=>{const p=PRESETS[b.dataset.pre];b.classList.toggle('sel',Math.abs(p.pitch-VS.pitch)<.01&&Math.abs(p.rate-VS.rate)<.01)})}
+try{speechSynthesis.onvoiceschanged=()=>{if(!vp.hidden)fillVoices()}}catch(e){}
+$v('vset').addEventListener('click',()=>{fillVoices();syncV();vp.hidden=false;$v('vclose').focus()});
+$v('vclose').addEventListener('click',()=>{vp.hidden=true;$v('vset').focus()});
+vp.addEventListener('click',e=>{if(e.target===vp)vp.hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!vp.hidden)vp.hidden=true});
+$v('vlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VS.voice=b.dataset.v;saveVS();fillVoices();say('Bonjour ! Voici ma voix.')});
+$v('vpre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(VS,PRESETS[b.dataset.pre]);saveVS();syncV();say('Bonjour ! Voici ma voix.')});
+$v('vpitch').addEventListener('change',()=>{VS.pitch=+$v('vpitch').value;saveVS();syncV();say('Bonjour !')});
+$v('vrate').addEventListener('change',()=>{VS.rate=+$v('vrate').value;saveVS();syncV();say('Bonjour !')});
+$v('vfish').addEventListener('change',()=>{VS.fish=$v('vfish').checked;saveVS();if(VS.fish)fishSay('Glou glou ! Moi aussi je parle !',DEF[1],.7)});
+$v('vtest').addEventListener('click',()=>say(homeVoice()));
 document.getElementById('plus').addEventListener('click',()=>{sfx.bloop();launchFrom='home';runGame('creation')});
 document.getElementById('backBtn').addEventListener('click',()=>{sayId++;hush();sfx.bloop();if(launchFrom==='pick')goPick(false);else goHome(null,false)});
 document.getElementById('sayBtn').addEventListener('click',()=>{if(curVoice)say(curVoice)});
@@ -410,7 +486,7 @@ function runGame(id){
 /* 1. aquarium à nourrir */
 function aquarium(st){
   instruct("Touche l'eau pour donner à manger à tes poissons !");
-  const sw=myFish(5).map(f=>new Swimmer(st,f,{w:Math.min(W()*.3,120*U())}));
+  const sw=myFish(5).map(f=>new Swimmer(st,f,{w:Math.min(W()*.26,105*U()),sized:true}));
   const food=[];let eaten=0;const floor=H()*.82;
   st.addEventListener('pointerdown',e=>{
     if(e.target.closest('button'))return;
@@ -422,7 +498,7 @@ function aquarium(st){
     sw.forEach(s=>{
       let best=null,bd=1e9;food.forEach(p=>{const m=s.mouth(),d=Math.hypot(p.x-m.x,p.y-m.y);if(d<bd){bd=d;best=p}});
       if(best){s.seek=true;s.boost=2.4;const offx=(best.x>s.center().x)?s.w*.87:s.w*.13;s.tx=best.x-offx;s.ty=best.y-s.h*.58;
-        if(bd<26){food.splice(food.indexOf(best),1);best.el.remove();sfx.chomp();s.wiggle();pop(st,best.x,best.y-30,ICON.heart(34));eaten++;
+        if(bd<26){food.splice(food.indexOf(best),1);best.el.remove();sfx.chomp();s.wiggle();fishSay(rnd(['Miam !','Miam miam !','Délicieux !']),s.f,s.f.s||1,2500);pop(st,best.x,best.y-30,ICON.heart(34));eaten++;
           if(eaten%12===0){celebrate(st);say("Miam ! Tes poissons ont le ventre plein !")}}}
       else if(s.seek){s.seek=false;s.boost=1;s.pick()}
       s.tick(dt);
@@ -447,7 +523,7 @@ function peche(st){
   function tap(s){
     if(s.done)return;
     if(s.col===COL[target]){
-      s.done=true;s.frozen=true;caught++;sfx.ding(caught*2);const c=s.center();bubbles(st,c.x,c.y,6);
+      s.done=true;s.frozen=true;caught++;sfx.ding(caught*2);if(caught<4)fishSay(rnd(['Youpi !','Hourra !','Dans le seau !']),s.f,.8);const c=s.center();bubbles(st,c.x,c.y,6);
       const r=bucket.getBoundingClientRect();s.el.style.transition='transform .7s ease-in, opacity .7s';s.el.style.transform=`translate(${r.left+r.width/2-s.w/2}px,${r.top+10}px) scale(.4)`;s.el.style.opacity='0';
       setTimeout(()=>s.el.remove(),750);sw.splice(sw.indexOf(s),1);drawGoal();
       if(caught>=4){later(()=>{celebrate(st);say("Bravo ! Ton seau est plein !")},500);later(round,3600)}
@@ -487,11 +563,12 @@ function nage(st){
 
 /* 4. crée ton poisson */
 function creation(st){
-  const f={b:COL.orange,p:'aucun',pc:'#FFF3DD'};let step=0;
+  const f={b:COL.orange,p:'aucun',pc:'#FFF3DD',s:1};let step=0;
   const box=document.createElement('div');box.className='cr';
-  const pw=Math.min(W()*.72,H()*.22/0.625,280*U());
+  const pw=Math.min(W()*.72,H()*.2/0.625,280*U());
   box.innerHTML=`<div class="cr-prev" id="prev"></div>
   <div class="cr-row paper" id="rowB" aria-label="Couleur du poisson"></div>
+  <div class="cr-row paper" id="rowS" aria-label="Taille"></div>
   <div class="cr-row paper" id="rowP" aria-label="Dessins"></div>
   <div class="cr-row paper off" id="rowC" aria-label="Couleur des dessins"></div>
   <div class="cr-act"><button class="big paper" id="dice" aria-label="Au hasard">${ICON.dice}</button><button class="big" id="ok" aria-label="Mon poisson est prêt" style="background:#5FA36A">${ICON.check}</button></div>`;
@@ -499,9 +576,11 @@ function creation(st){
   const $=s=>box.querySelector(s);
   const NAMES={aucun:'tout simple',rayures:'des rayures',pois:'des pois',ventre:'un joli ventre'};
   function draw(){
-    $('#prev').innerHTML=fishSVG(f,{w:pw});
+    $('#prev').style.cssText=`height:${Math.round(pw*.625)}px;width:${Math.round(pw)}px;display:flex;align-items:center;justify-content:center`;
+    $('#prev').innerHTML=fishSVG(f,{w:pw*f.s/1.35});
+    $('#rowS').innerHTML=SIZES.map((z,i)=>`<button class="pat ${z===f.s?'sel':''}" data-s="${i}" aria-label="${['Petit','Moyen','Grand'][i]} poisson">${fishSVG(f,{w:Math.round(62*U()*z/1.35)})}</button>`).join('');
     $('#rowB').innerHTML=BODY.map(c=>`<button class="sw ${c===f.b?'sel':''}" data-b="${c}" style="background:${c}" aria-label="Couleur ${Object.keys(COL).find(k=>COL[k]===c)}"></button>`).join('');
-    $('#rowP').innerHTML=PATS.map(p=>`<button class="pat ${p===f.p?'sel':''}" data-p="${p}" aria-label="${NAMES[p]}">${fishSVG({b:f.b,p,pc:f.p==='aucun'?'#FFF3DD':f.pc},{w:62})}</button>`).join('');
+    $('#rowP').innerHTML=PATS.map(p=>`<button class="pat ${p===f.p?'sel':''}" data-p="${p}" aria-label="${NAMES[p]}">${fishSVG({b:f.b,p,pc:f.p==='aucun'?'#FFF3DD':f.pc},{w:Math.round(56*U())})}</button>`).join('');
     $('#rowC').innerHTML=PATC.map(c=>`<button class="sw ${c===f.pc?'sel':''}" data-c="${c}" style="background:${c}" aria-label="Couleur des dessins"></button>`).join('');
     $('#rowC').classList.toggle('off',f.p==='aucun');
   }
@@ -509,11 +588,12 @@ function creation(st){
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.b){f.b=b.dataset.b;sfx.ding(BODY.indexOf(f.b));if(step<1){step=1;instruct('Super ! Maintenant, choisis ses dessins.')}}
     else if(b.dataset.p){f.p=b.dataset.p;sfx.ding(3+PATS.indexOf(f.p));if(f.p!=='aucun'&&step<2){step=2;instruct('Et la couleur des dessins ?')}else if(f.p==='aucun'&&step<3){step=3;instruct('Quand ton poisson est prêt, touche le bouton vert !')}}
+    else if(b.dataset.s){f.s=SIZES[+b.dataset.s];sfx.bloop();fishSay(['Je suis tout petit !','Je suis moyen !','Je suis très grand !'][+b.dataset.s],f,f.s)}
     else if(b.dataset.c){f.pc=b.dataset.c;sfx.ding(5+PATC.indexOf(f.pc));if(step<3){step=3;instruct('Quand ton poisson est prêt, touche le bouton vert !')}}
-    else if(b.id==='dice'){f.b=rnd(BODY);f.p=rnd(PATS.slice(1));f.pc=rnd(PATC.filter(c=>c!==f.b));sfx.bloop();if(step<3){step=3;instruct('Quand ton poisson est prêt, touche le bouton vert !')}}
+    else if(b.id==='dice'){f.b=rnd(BODY);f.s=rnd(SIZES);f.p=rnd(PATS.slice(1));f.pc=rnd(PATC.filter(c=>c!==f.b));sfx.bloop();if(step<3){step=3;instruct('Quand ton poisson est prêt, touche le bouton vert !')}}
     else if(b.id==='ok'){
       if(box.dataset.done)return;box.dataset.done='1';
-      const nf=addFish({b:f.b,p:f.p,pc:f.p==='aucun'?'#FFF3DD':f.pc});
+      const nf=addFish({b:f.b,p:f.p,pc:f.p==='aucun'?'#FFF3DD':f.pc,s:f.s});
       celebrate(st);say('Bravo ! Ton poisson va rejoindre le récif !');
       $('#prev').classList.add('away');later(()=>goHome(nf.id,false),2300);return;
     }
@@ -580,7 +660,7 @@ function cache(st){
       const x=Math.min(px*W(),W()-sw-6),y=py*H()+20;
       el.style.cssText=`left:${x}px;top:${y}px;width:${sw}px;height:${sh}px`;
       const s={el,has:hidden.has(i),found:false};
-      if(s.has){const fw=sw*.5;s.fish=document.createElement('div');s.fish.className='hf';s.fish.style.cssText=`left:${(sw-fw)/2}px;top:${sh*.38}px`;s.fish.innerHTML=fishSVG(fl[fi++],{w:fw});el.appendChild(s.fish)}
+      if(s.has){const fw=sw*.5;s.fish=document.createElement('div');s.fish.className='hf';s.fish.style.cssText=`left:${(sw-fw)/2}px;top:${sh*.38}px`;s.ff=fl[fi++];s.fish.innerHTML=fishSVG(s.ff,{w:fw});el.appendChild(s.fish)}
       const hid=document.createElement('div');hid.className='hid';hid.innerHTML=HIDE[ks[i]];el.appendChild(hid);
       el.addEventListener('pointerdown',()=>tap(s));
       st.appendChild(el);spots.push(s);
@@ -590,7 +670,7 @@ function cache(st){
   function tap(s){
     s.el.classList.remove('shake');void s.el.offsetWidth;s.el.classList.add('shake');
     const r=s.el.getBoundingClientRect();
-    if(s.has&&!s.found){s.found=true;found++;s.fish.classList.remove('peek');s.fish.classList.add('out');sfx.coucou();say('Coucou !');pop(st,r.left+r.width/2,r.top,ICON.star(56));
+    if(s.has&&!s.found){s.found=true;found++;s.fish.classList.remove('peek');s.fish.classList.add('out');sfx.coucou();fishSay(rnd(["Coucou ! Tu m'as trouvé !",'Bravo, tu m’as vu !','Coucou !']),s.ff,s.ff.s||1);pop(st,r.left+r.width/2,r.top,ICON.star(56));
       if(found===3){later(()=>{celebrate(st);say('Bravo ! Tu as trouvé tous les poissons !')},900);later(round,4500)}}
     else if(!s.has){sfx.bloop();bubbles(st,r.left+r.width/2,r.top+r.height*.3,6)}
     else{s.fish.firstElementChild.classList.remove('wig');void s.fish.offsetWidth;s.fish.firstElementChild.classList.add('wig');sfx.bloop()}
