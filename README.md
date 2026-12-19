@@ -9,7 +9,7 @@ Il n'y a pas de texte à lire, pas d'échec, pas de pub et pas d'achat intégré
 
 - **Accueil, le récif** : on y retrouve tous les poissons créés par l'enfant, qui restent d'une partie à l'autre. L'écran montre un compteur, un bouton orange + pour créer un poisson et un bouton vert ▶ pour choisir un jeu.
 - **Le choix du jeu** : une grande grille où chaque jeu a sa petite scène animée. Au premier toucher, le nom du jeu est dit à voix haute, et au deuxième le jeu se lance.
-- **Les 7 mini-jeux** : l'aquarium à nourrir, la pêche aux couleurs, le poisson qui suit le doigt, Crée ton poisson (couleur, taille petit, moyen ou grand, dessins), le tri marin, le cache-cache sous-marin et le concert de poissons.
+- **Les 8 mini-jeux** : l'aquarium à nourrir, la pêche aux couleurs, le poisson qui suit le doigt, Crée ton poisson (couleur, taille petit, moyen ou grand, dessins), le tri marin, le cache-cache sous-marin, le concert de poissons et la mémoire musicale. Dans la mémoire musicale, les poissons chantent une suite de notes que l'enfant répète. La suite s'allonge jusqu'à 6 notes, et après une erreur on réécoute, sans jamais perdre.
 
 ## Voix
 

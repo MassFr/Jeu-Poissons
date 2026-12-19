@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Le récif des poissons</title>
-<meta name="claude:search" content="Un jeu pour smartphone destiné aux enfants de 4 à 6 ans, en papier découpé, autour des poissons. L'accueil est un récif qui garde tous les poissons créés par l'enfant, et un bouton ouvre une grille de sept mini-jeux illustrés : nourrir l'aquarium, pêcher par couleur, guider un poisson au doigt, créer un poisson, trier, jouer à cache-cache et faire chanter les poissons. Sans texte à lire, avec des consignes à voix haute.">
+<meta name="claude:search" content="Un jeu pour smartphone destiné aux enfants de 4 à 6 ans, en papier découpé, autour des poissons. L'accueil est un récif qui garde tous les poissons créés par l'enfant, et un bouton ouvre une grille de sept mini-jeux illustrés : nourrir l'aquarium, pêcher par couleur, guider un poisson au doigt, créer un poisson, trier, jouer à cache-cache faire chanter les poissons et rejouer une suite de notes de mémoire. Sans texte à lire, avec des consignes à voix haute.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Patrick+Hand&display=swap">
 <style>
@@ -149,6 +149,8 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .singer.sing .flip{animation:jump .45s ease}
 @keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px) scale(1.08)}}
 .singer.lit .rock{filter:brightness(1.25)}
+.singer .halo{position:absolute;left:10%;right:10%;top:-12%;aspect-ratio:1;border-radius:50%;opacity:0;transform:scale(.6);transition:opacity .15s,transform .25s;z-index:-1;filter:blur(2px)}
+.singer.lit .halo{opacity:.55;transform:scale(1.15)}
 #playSong{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));margin-left:-46px;background:#E2602A;z-index:20}
 #playSong:disabled{opacity:.5}
 /* objectifs */
@@ -428,7 +430,8 @@ const GAMES=[
   {id:'creation',label:'Crée ton poisson',c:'#7CB9E8',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#B04A1C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M4 20h4"/></svg>'},
   {id:'tri',label:'Le tri marin',c:'#5FA36A',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#B04A1C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="8" height="8" rx="2"/><circle cx="17" cy="9" r="4"/><path d="M12 15l4 6H8z"/></svg>'},
   {id:'cache',label:'Le cache-cache',c:'#9A7BC4',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#B04A1C" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>'},
-  {id:'concert',label:'Le concert',c:'#F2A5B8',i:ICON.note(20,'#B04A1C')}
+  {id:'concert',label:'Le concert',c:'#F2A5B8',i:ICON.note(20,'#B04A1C')},
+  {id:'memoire',label:'La mémoire musicale',c:'#E8C98F',i:''}
 ];
 /* mini-scènes des cartes de jeu (viewBox 160 x 110) */
 const SAND='<path d="M-200 96 Q40 88 80 95 T160 92 Q260 88 360 94 V200 H-200z" fill="#E8C98F"/>';
@@ -442,10 +445,11 @@ const SCENE={
   nage:`${SAND}<path d="M70 62 Q96 76 116 72" stroke="#F6EEDD" stroke-width="3" stroke-dasharray="4 6" fill="none" stroke-linecap="round"/><g class="a-follow">${fishG({b:'#F2C14E',p:'ventre',pc:'#FFF3DD'},6,40,74)}</g><circle class="a-ring" cx="124" cy="74" r="14" fill="none" stroke="#F6EEDD" stroke-width="3"/><circle cx="124" cy="74" r="8" fill="#F6EEDD" stroke="#2E2419" stroke-width="2"/>${STAR5(132,26,16,'a-bob')}`,
   tri:`${SAND}<g transform="translate(86 52)"><path d="M0 12 H66 L58 52 H8 Z" fill="#C9A86A"/><path d="M0 12 H66 V20 H0Z" fill="#A88C5F"/><path d="M6 32 H60 M8 42 H58" stroke="#A88C5F" stroke-width="3"/></g><g class="a-drop"><g transform="translate(103 14) scale(.32)"><path d="M50 92 L8 44 Q50 -6 92 44 Z" fill="#F2A5B8"/><path d="M50 92 L22 26 M50 92 L40 14 M50 92 L60 14 M50 92 L78 26" stroke="#D97F96" stroke-width="6" stroke-linecap="round"/></g></g><g transform="translate(10 18) scale(.38)"><path d="M50 4 L62 36 L96 38 L69 59 L79 93 L50 73 L21 93 L31 59 L4 38 L38 36 Z" fill="#F08A3C" stroke="#E2602A" stroke-width="6" stroke-linejoin="round"/></g>${fishG({b:'#9A7BC4',p:'pois',pc:'#FFF3DD'},14,66,56)}`,
   cache:`${SAND}<g class="a-peek">${fishG({b:'#F08A3C',p:'rayures',pc:'#FFF3DD'},40,50,70)}</g>${WEEDS}<circle cx="30" cy="30" r="4" fill="none" stroke="#F6EEDD" stroke-width="2"/><circle cx="38" cy="18" r="3" fill="none" stroke="#F6EEDD" stroke-width="2"/><g transform="translate(126 24) scale(.9)"><circle cx="0" cy="0" r="12" fill="none" stroke="#2E2419" stroke-width="4"/><path d="M8 8 l12 12" stroke="#2E2419" stroke-width="5" stroke-linecap="round"/></g>`,
+  memoire:`${SAND}<g transform="translate(34 10)"><circle cx="0" cy="0" r="7" fill="#F08A3C"/><circle cx="22" cy="0" r="7" fill="#7CB9E8"/><circle cx="44" cy="0" r="7" fill="#F08A3C"/><circle cx="66" cy="0" r="7" fill="#5FA36A"/><path d="M80 0 h14 m-6 -6 l6 6 l-6 6" stroke="#2E2419" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><circle class="a-ring" cx="40" cy="52" r="20" fill="none" stroke="#F6EEDD" stroke-width="3"/>${fishG({b:'#F08A3C',p:'rayures',pc:'#FFF3DD'},14,36,54,false,true,'a-bob')}${fishG({b:'#7CB9E8',p:'pois',pc:'#FFF3DD'},92,36,54,true)}${fishG({b:'#5FA36A',p:'ventre',pc:'#F2C14E'},14,70,54)}${fishG({b:'#9A7BC4',p:'rayures',pc:'#F2C14E'},92,70,54,true)}`,
   concert:`${SAND}${fishG({b:'#F08A3C',p:'rayures',pc:'#FFF3DD'},4,52,72,false,true,'a-bob')}${fishG({b:'#9A7BC4',p:'ventre',pc:'#FFF3DD'},84,46,72,true,true,'a-bob')}${NOTE(66,24,'#2E2419','a-note')}${NOTE(92,10,'#E2602A','a-note2')}${NOTE(30,16,'#3A6E9A','a-note2')}`
 };
-const ORDER=['creation','aquarium','peche','nage','tri','cache','concert'];
-const SAYG={creation:'Crée ton poisson !',aquarium:"L'aquarium ! Donne à manger aux poissons.",peche:'La pêche aux couleurs !',nage:'Le poisson qui suit ton doigt !',tri:'Le tri marin ! Range chaque chose dans son panier.',cache:'Le cache-cache ! Trouve les poissons cachés.',concert:'Le concert ! Fais chanter les poissons.'};
+const ORDER=['creation','aquarium','peche','nage','tri','cache','concert','memoire'];
+const SAYG={creation:'Crée ton poisson !',aquarium:"L'aquarium ! Donne à manger aux poissons.",peche:'La pêche aux couleurs !',nage:'Le poisson qui suit ton doigt !',tri:'Le tri marin ! Range chaque chose dans son panier.',cache:'Le cache-cache ! Trouve les poissons cachés.',concert:'Le concert ! Fais chanter les poissons.',memoire:'La mémoire musicale ! Écoute les poissons, puis chante comme eux.'};
 const grid=document.getElementById('grid');
 grid.innerHTML=ORDER.map(id=>{const g=GAMES.find(x=>x.id===id);return `<button class="card ${id==='creation'?'wide':''}" data-g="${id}" aria-label="${g.label}" style="background:${g.c}"><span><svg class="scene" viewBox="0 0 160 110" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${SCENE[id]}</svg></span><i class="go">${ICON.playw}</i></button>`}).join('');
 let selCard=null;
@@ -461,14 +465,15 @@ let launchFrom='home';
 function layoutGrid(){
   const box=document.getElementById('gridbox');const Aw=box.clientWidth,Ah=box.clientHeight,g=14,a=160/122;
   let best=null;
-  for(const [c,span] of [[2,2],[3,3],[4,2]]){
-    const slots=span+6,r=Math.ceil(slots/c);
+  for(const [c,span] of [[2,1],[3,2],[4,1]]){
+    const slots=span+7,r=Math.ceil(slots/c);
     const w=Math.min((Aw-(c-1)*g)/c,((Ah-(r-1)*g)/r)*a);
     if(!best||w>best.w)best={c,span,r,w};
   }
   const w=Math.floor(best.w),h=Math.floor(w/a);
   grid.style.gridTemplateColumns=`repeat(${best.c},${w}px)`;grid.style.gridAutoRows=h+'px';
-  grid.querySelector('.wide').style.gridColumn=`span ${best.span}`;
+  grid.querySelector('.wide').style.gridColumn=best.span>1?`span ${best.span}`:'';
+  grid.querySelector('.wide svg').setAttribute('viewBox',best.span>1?'0 0 160 110':'-75 -45 310 155');
 }
 addEventListener('resize',()=>{if(current==='pick')layoutGrid()});
 function goPick(talk){clearScreen();show('pick');layoutGrid();if(selCard){selCard.classList.remove('sel');selCard=null}curVoice=PICKV;if(talk)say(PICKV)}
@@ -544,7 +549,7 @@ function runGame(id){
   sayId++;hush();clearScreen();show('game');
   const fresh=document.createElement('div');fresh.className='layer';fresh.id='stage';fresh.innerHTML=DECOR;
   STAGE.replaceWith(fresh);STAGE=fresh; // repart d'une scène neuve, sans anciens écouteurs
-  ({aquarium,peche,nage,creation,tri,cache,concert})[id](STAGE);
+  ({aquarium,peche,nage,creation,tri,cache,concert,memoire})[id](STAGE);
 }
 
 /* 1. aquarium à nourrir */
@@ -783,6 +788,38 @@ document.addEventListener('touchend',e=>{const t=e.timeStamp;if(t-lastTouch<400&
 document.addEventListener('touchstart',e=>{if(e.touches.length>1&&!e.target.closest('.vpanel'))e.preventDefault()},{passive:false});
 document.addEventListener('dblclick',e=>{if(!e.target.closest('.vpanel'))e.preventDefault()},{passive:false});
 ['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+
+/* 8. mémoire musicale : les poissons chantent une suite, l'enfant la répète ; la suite s'allonge, sans jamais perdre */
+function memoire(st){
+  const NOTES=[523,659,784,1047];
+  const FL=[{b:COL.orange,p:'rayures',pc:'#FFF3DD'},{b:COL.bleu,p:'pois',pc:'#FFF3DD'},{b:COL.vert,p:'ventre',pc:'#F2C14E'},{b:COL.violet,p:'rayures',pc:'#F2C14E'}];
+  const fw=Math.min(W()*.36,140*U()),fh=fw*.625;
+  const top0=H()*.2,rowH=Math.min(fh*2,(H()-82*U()-70-top0-fh-30));
+  const goal=document.createElement('div');goal.className='goal paper';st.appendChild(goal);
+  const pads=FL.map((f,i)=>{
+    const el=document.createElement('div');el.className='singer';const col=i%2,row=Math.floor(i/2);
+    el.style.cssText=`left:${W()/2+(col?1:-1)*Math.min(W()*.23,fw*.95)-fw/2}px;top:${top0+row*rowH}px;width:${fw}px`;
+    el.innerHTML=`<div class="halo" style="background:${f.b}"></div><div class="flip" ${col?'style="transform:scaleX(-1)"':''}>${fishSVG(f,{w:fw})}</div><div class="rock" style="background:${shade(f.b,-.25)}"></div>`;
+    el.f=f;el.i=i;el.col=col;st.appendChild(el);el.addEventListener('pointerdown',()=>tap(i));return el});
+  const btn=document.createElement('button');btn.className='big';btn.id='playSong';btn.setAttribute('aria-label','Réécouter la suite');btn.innerHTML=ICON.playw;st.appendChild(btn);
+  let seq=[],pos=0,busy=true,rounds=0;
+  function dots(){goal.innerHTML=seq.map((n,i)=>`<div class="dot ${i<pos?'full':''}" style="${i<pos?`background:${FL[n].b};box-shadow:inset 0 0 0 3px ${shade(FL[n].b,-.25)}`:''}"></div>`).join('')}
+  function hit(i,d=.42){const el=pads[i];sing(NOTES[i],d);const fl=el.querySelector('.flip');fl.innerHTML=fishSVG(el.f,{w:fw,mouth:true});el.classList.remove('sing');void el.offsetWidth;el.classList.add('sing','lit');
+    const r=el.getBoundingClientRect();pop(st,r.left+r.width*(el.col?.15:.85),r.top,ICON.note(28,shade(el.f.b,-.3)));
+    setTimeout(()=>{fl.innerHTML=fishSVG(el.f,{w:fw});el.classList.remove('lit')},420)}
+  function playSeq(delay=500){busy=true;btn.disabled=true;pos=0;dots();seq.forEach((n,i)=>later(()=>hit(n),delay+i*700));later(()=>{busy=false;btn.disabled=false;if(rounds<2)say('À toi !')},delay+seq.length*700)}
+  function newGame(){seq=[rnd([0,1,2,3])];let n;do{n=rnd([0,1,2,3])}while(n===seq[0]);seq.push(n);pos=0;dots()}
+  function tap(i){
+    if(busy)return;hit(i);
+    if(i===seq[pos]){pos++;dots();
+      if(pos===seq.length){busy=true;btn.disabled=true;rounds++;const r=goal.getBoundingClientRect();
+        if(seq.length>=6){later(()=>{celebrate(st);say('Bravo ! Quelle mémoire !')},500);later(()=>{newGame();playSeq(600)},4200)}
+        else{later(()=>{sfx.ding(seq.length*2);pop(st,r.left+r.width/2,r.bottom+20,ICON.star(56));say(rnd(['Bravo !','Super !','Génial !','Tu as tout retenu !']))},450);seq.push(rnd([0,1,2,3]));later(()=>playSeq(400),2200)}}
+    }else{busy=true;btn.disabled=true;later(()=>{sfx.low();say('Presque ! Écoute encore.')},400);later(()=>playSeq(300),2400)}
+  }
+  btn.addEventListener('click',()=>{if(!busy)playSeq(200)});
+  newGame();instruct('Écoute bien les poissons chanter, puis touche-les dans le même ordre !');later(()=>playSeq(0),4200);
+}
 
 /* état mémorisé */
 initDB();
