@@ -16,6 +16,12 @@ Il n'y a pas de texte à lire, pas d'échec, pas de pub et pas d'achat intégré
 - Le bouton de réglages, sur l'accueil, à côté du haut-parleur, est réservé aux parents. On y choisit la voix qui lit les consignes parmi les voix installées sur l'appareil, sa hauteur et sa vitesse, ou l'un des styles tout prêts : Normale, Douce ou Dessin animé.
 - Chaque poisson parle avec sa propre voix, plus aiguë pour les petits et plus grave pour les grands. On peut couper ces voix dans les réglages.
 
+## Musique
+
+- La **Musique du récif** est un air de synthé original, joyeux et entraînant, composé pour le jeu et joué directement par le navigateur, sans fichier audio.
+- Avec **Ma musique**, les parents choisissent un fichier audio sur leur appareil. Ce fichier reste dans le navigateur (IndexedDB) : il n'est jamais envoyé, publié ni ajouté à ce dépôt.
+- Le choix de la musique et son volume se règlent dans le panneau des parents.
+
 ## Technique
 
 Tout le jeu tient dans un seul fichier, `index.html`, en HTML, CSS et JavaScript, sans dépendance.

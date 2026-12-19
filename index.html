@@ -66,6 +66,9 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .vtog input{width:24px;height:24px;accent-color:#E2602A}
 .vnote{font-size:14px;color:#5A4632;margin:8px 0 4px}
 .vrow .vmain{background:#E2602A;color:#fff}
+.vfile{min-height:44px;padding:10px 14px;border-radius:14px;background:#fff;box-shadow:2px 3px 0 rgba(40,30,20,.25);font-weight:600;cursor:pointer}
+.vfile input{position:absolute;opacity:0;width:1px;height:1px}
+.vfile:focus-within{outline:4px solid var(--ink);outline-offset:3px}
 #plus{background:#E2602A}
 #plus.pulse{animation:pulse 1.3s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
@@ -185,6 +188,11 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <label class="vslide">Vitesse <input type="range" id="vrate" min="0.6" max="1.4" step="0.05"></label>
     <label class="vtog"><input type="checkbox" id="vfish"> Chaque poisson parle avec sa propre voix</label>
     <p class="vnote" id="vnote"></p>
+    <h2 style="margin-top:14px">Musique de fond</h2>
+    <div class="vrow" id="mpick"><button data-m="none">Aucune</button><button data-m="recif">Musique du récif</button><button data-m="perso">Ma musique</button></div>
+    <div class="vrow"><label class="vfile"><input type="file" id="mfile" accept="audio/*">Choisir un fichier audio…</label></div>
+    <p class="vnote" id="mname"></p>
+    <label class="vslide">Volume <input type="range" id="mvol" min="0" max="1" step="0.05"></label>
     <div class="vrow"><button id="vtest" class="vmain">Écouter</button><button id="vclose">Fermer</button></div>
   </div>
 </div>
@@ -288,6 +296,32 @@ const sfx={
   coucou:()=>{tone(784,.18,'triangle',.18);tone(659,.3,'triangle',.18,.2)}
 };
 
+/* ---------- musique de fond ---------- */
+/* « Musique du récif » : air original composé pour le jeu (do, la mineur, fa, sol), synthé joyeux à 132 bpm */
+const MEL=[72,0,76,79,76,0,74,72, 69,0,72,76,74,0,72,69, 65,69,72,0,74,72,69,0, 71,0,74,79,77,74,71,0];
+const BASS=[48,45,41,43],CHORD=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+const mid=n=>440*Math.pow(2,(n-69)/12);
+let musGain=null,musTimer=null,musStep=0,musNext=0,musAudio=null,musURL=null,musBlob=null;
+function mGain(){const c=ac();if(!c)return null;if(!musGain){musGain=c.createGain();musGain.connect(c.destination)}musGain.gain.value=VS.mvol*.5;return musGain}
+function mNote(f,t,d,type,v,cut){const c=AC,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);let n=o;if(cut){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;o.connect(fl);n=fl}n.connect(g).connect(musGain);o.start(t);o.stop(t+d+.05)}
+function synthTick(){const c=AC;if(!c)return;const e=60/132/2;while(musNext<c.currentTime+.15){const st=musStep%32,bar=Math.floor(st/8),t=musNext;
+  mNote(mid(BASS[bar]+(st%2?12:0)),t,e*.9,'triangle',.32,900);
+  if(st%2)CHORD[bar].forEach(n=>mNote(mid(n),t,e*.6,'square',.045,1800));
+  if(MEL[st])mNote(mid(MEL[st]),t,e*1.6,'triangle',.14,3000);
+  if(st%4===0)mNote(90,t,.12,'sine',.25);
+  musStep++;musNext+=e}}
+function musicStop(){if(musTimer){clearInterval(musTimer);musTimer=null}if(musAudio){musAudio.pause()}}
+function musicStart(){musicStop();if(VS.music==='recif'){const g=mGain();if(!g)return;musStep=0;musNext=AC.currentTime+.05;musTimer=setInterval(synthTick,40);synthTick()}
+  else if(VS.music==='perso'&&musURL){if(!musAudio){musAudio=new Audio();musAudio.loop=true}if(musAudio.src!==musURL)musAudio.src=musURL;musAudio.volume=VS.mvol;musAudio.play().catch(()=>{})}}
+function musicVol(){if(musGain)musGain.gain.value=VS.mvol*.5;if(musAudio)musAudio.volume=VS.mvol}
+/* le fichier choisi reste dans ce navigateur (IndexedDB), il n'est envoyé nulle part */
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('recif-musique',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbPut(v){try{const d=await idb();d.transaction('f','readwrite').objectStore('f').put(v,'perso')}catch(e){}}
+async function idbGet(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get('perso');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+function setMusicFile(blob,name){if(musURL)URL.revokeObjectURL(musURL);musBlob=blob;musURL=URL.createObjectURL(blob);musName=name||'ma musique'}
+let musName='';
+idbGet().then(v=>{if(v&&v.blob){setMusicFile(v.blob,v.name)}});
+
 /* ---------- voix ---------- */
 let TTS=null,sayId=0;
 if(window.claude&&claude.use)claude.use('tts').then(t=>{TTS=t}).catch(()=>{});
@@ -295,8 +329,8 @@ if(window.claude&&claude.use)claude.use('tts').then(t=>{TTS=t}).catch(()=>{});
 const VKEY='recif-voix-v1';
 const PRESETS={normale:{pitch:1,rate:.95},douce:{pitch:1.1,rate:.82},dessin:{pitch:1.6,rate:1.08}};
 const CLAUDE_VOICES=[['airy','Claude · légère'],['rounded','Claude · ronde'],['buttery','Claude · douce'],['glassy','Claude · claire']];
-let VS={voice:'auto',pitch:1.1,rate:.92,fish:true};
-try{const v=JSON.parse(localStorage.getItem(VKEY));if(v&&typeof v==='object')VS=Object.assign(VS,{voice:typeof v.voice==='string'?v.voice:'auto',pitch:+v.pitch||1.1,rate:+v.rate||.92,fish:v.fish!==false})}catch(e){}
+let VS={voice:'auto',pitch:1.1,rate:.92,fish:true,music:'none',mvol:.35};
+try{const v=JSON.parse(localStorage.getItem(VKEY));if(v&&typeof v==='object')VS=Object.assign(VS,{voice:typeof v.voice==='string'?v.voice:'auto',pitch:+v.pitch||1.1,rate:+v.rate||.92,fish:v.fish!==false,music:['none','recif','perso'].includes(v.music)?v.music:'none',mvol:clamp(+v.mvol||.35,0,1)})}catch(e){}
 function saveVS(){try{localStorage.setItem(VKEY,JSON.stringify(VS))}catch(e){}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function devVoices(){try{return speechSynthesis.getVoices()}catch(e){return[]}}
@@ -423,7 +457,7 @@ document.getElementById('games').addEventListener('click',()=>{sfx.bloop();goPic
 /* splash */
 document.getElementById('play').addEventListener('click',()=>{
   ac();sfx.bloop();try{speechSynthesis&&speechSynthesis.getVoices()}catch(e){}
-  goHome(null,true);
+  goHome(null,true);musicStart();
 });
 
 /* ---------- accueil : le récif ---------- */
@@ -470,6 +504,11 @@ $v('vpitch').addEventListener('change',()=>{VS.pitch=+$v('vpitch').value;saveVS(
 $v('vrate').addEventListener('change',()=>{VS.rate=+$v('vrate').value;saveVS();syncV();say('Bonjour !')});
 $v('vfish').addEventListener('change',()=>{VS.fish=$v('vfish').checked;saveVS();if(VS.fish)fishSay('Glou glou ! Moi aussi je parle !',DEF[1],.7)});
 $v('vtest').addEventListener('click',()=>say(homeVoice()));
+function syncM(){document.querySelectorAll('#mpick button').forEach(b=>b.classList.toggle('sel',b.dataset.m===VS.music));$v('mvol').value=VS.mvol;$v('mname').textContent=musURL?'Fichier : '+musName+' (gardé seulement sur cet appareil)':'Aucun fichier choisi. Le fichier reste sur cet appareil et n’est jamais envoyé.'}
+$v('vset').addEventListener('click',syncM);
+$v('mpick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m==='perso'&&!musURL){$v('mfile').click();return}VS.music=b.dataset.m;saveVS();syncM();musicStart()});
+$v('mfile').addEventListener('change',()=>{const f=$v('mfile').files[0];if(!f)return;setMusicFile(f,f.name);idbPut({blob:f,name:f.name});VS.music='perso';saveVS();syncM();musicStart();$v('mfile').value=''});
+$v('mvol').addEventListener('input',()=>{VS.mvol=+$v('mvol').value;saveVS();musicVol()});
 document.getElementById('plus').addEventListener('click',()=>{sfx.bloop();launchFrom='home';runGame('creation')});
 document.getElementById('backBtn').addEventListener('click',()=>{sayId++;hush();sfx.bloop();if(launchFrom==='pick')goPick(false);else goHome(null,false)});
 document.getElementById('sayBtn').addEventListener('click',()=>{if(curVoice)say(curVoice)});
