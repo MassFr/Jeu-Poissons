@@ -37,6 +37,8 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .fsvg .tail{transform-box:fill-box;transform-origin:100% 50%;animation:tail .5s ease-in-out infinite alternate}
 @keyframes tail{from{transform:scaleY(.82)}to{transform:scaleY(1.05)}}
 .wig{animation:wig .5s ease}
+.fsvg.dance{animation:dance .55s ease-in-out 4}
+@keyframes dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-18px) rotate(-14deg) scale(1.08)}50%{transform:translateY(0) rotate(0) scale(.96,1.04)}75%{transform:translateY(-18px) rotate(14deg) scale(1.08)}}
 @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.1)}60%{transform:rotate(10deg) scale(1.1)}}
 .bub{position:absolute;border-radius:50%;background:rgba(246,238,221,.35);border:2px solid rgba(246,238,221,.9);pointer-events:none;animation:rise 1.6s ease-out forwards;z-index:30}
 @keyframes rise{to{transform:translateY(-150px);opacity:0}}
@@ -292,7 +294,7 @@ const sfx={
   low:()=>tone(300,.28,'sine',.16,0,200),
   ding:(k=0)=>{const m=Math.pow(2,k/12);tone(880*m,.3,'triangle',.16);tone(1320*m,.35,'sine',.07,.05)},
   chomp:()=>{tone(220,.07,'square',.06);tone(170,.07,'square',.06,.09)},
-  fanfare:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i>4?.6:.3,'triangle',.17,i*.12)),
+  fanfare:()=>victory(),
   coucou:()=>{tone(784,.18,'triangle',.18);tone(659,.3,'triangle',.18,.2)}
 };
 
@@ -328,6 +330,20 @@ async function idbGet(){try{const d=await idb();return await new Promise(r=>{con
 function setMusicFile(blob,name){if(musURL)URL.revokeObjectURL(musURL);musBlob=blob;musURL=URL.createObjectURL(blob);musName=name||'ma musique'}
 let musName='';
 idbGet().then(v=>{if(v&&v.blob){setMusicFile(v.blob,v.name)}});
+
+/* petite musique de victoire, composée pour le jeu (environ 2 secondes) */
+function victory(){
+  const c=ac();if(!c)return;const e=.11,t0=c.currentTime+.03,f=n=>440*Math.pow(2,(n-69)/12);
+  if(musGain){musGain.gain.setTargetAtTime(VS.mvol*.1,t0,.05);musGain.gain.setTargetAtTime(VS.mvol*.5,t0+2.4,.3)}
+  if(musAudio&&!musAudio.paused){musAudio.volume=VS.mvol*.2;setTimeout(()=>{musAudio.volume=VS.mvol},2600)}
+  [[67,0,1],[72,1,1],[76,2,1],[79,3,2],[76,5,1],[79,6,3.5],[77,10,1],[81,11,1],[84,12,7]].forEach(([n,st,d])=>{tone(f(n),d*e+.08,'triangle',.2,st*e);tone(f(n+12),d*e*.7+.05,'sine',.05,st*e)});
+  [[48,0,3],[43,3,3],[48,6,4],[53,10,2],[48,12,7]].forEach(([n,st,d])=>tone(f(n),d*e,'triangle',.22,st*e));
+  [60,64,67,72].forEach((n,i)=>tone(f(n),7*e,'square',.035,12*e+i*.012));
+  [0,3,6,10,12].forEach(st=>tone(110,.14,'sine',.3,st*e,45));
+  [96,100,103,108].forEach((n,i)=>tone(f(n),.18,'sine',.05,12*e+.1+i*.07));
+}
+/* tous les poissons à l'écran dansent pendant la fanfare */
+function danceAll(){document.querySelectorAll('.screen.on .fsvg').forEach((el,i)=>{if(el.closest('.counter,.pat,.goal'))return;el.classList.remove('wig','dance');void el.getBoundingClientRect();el.style.animationDelay=(i%4)*.08+'s';el.classList.add('dance');setTimeout(()=>{el.classList.remove('dance');el.style.animationDelay=''},2600)})}
 
 /* ---------- voix ---------- */
 let TTS=null,sayId=0;
@@ -366,7 +382,7 @@ function clearScreen(){ticks.clear();timers.forEach(id=>{clearTimeout(id);clearI
 /* ---------- effets ---------- */
 function bubbles(p,x,y,n=5){for(let i=0;i<n;i++){const b=document.createElement('div');b.className='bub';const s=8+Math.random()*16;b.style.cssText=`left:${x+(Math.random()-.5)*44-s/2}px;top:${y-s/2}px;width:${s}px;height:${s}px;animation-delay:${i*70}ms`;p.appendChild(b);setTimeout(()=>b.remove(),1800+i*70)}}
 function pop(p,x,y,html){const d=document.createElement('div');d.className='pop';d.style.left=x+'px';d.style.top=y+'px';d.innerHTML=html;p.appendChild(d);setTimeout(()=>d.remove(),1400)}
-function celebrate(p){sfx.fanfare();for(let i=0;i<22;i++){const d=document.createElement('div');d.className='fly';d.style.left=(Math.random()*W()-20)+'px';d.style.top=(H()+20)+'px';d.style.animationDelay=(Math.random()*.9)+'s';d.innerHTML=i%3?ICON.star(26+Math.random()*30):`<div class="bub" style="position:static;animation:none;width:30px;height:30px"></div>`;p.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+function celebrate(p){sfx.fanfare();danceAll();for(let i=0;i<22;i++){const d=document.createElement('div');d.className='fly';d.style.left=(Math.random()*W()-20)+'px';d.style.top=(H()+20)+'px';d.style.animationDelay=(Math.random()*.9)+'s';d.innerHTML=i%3?ICON.star(26+Math.random()*30):`<div class="bub" style="position:static;animation:none;width:30px;height:30px"></div>`;p.appendChild(d);setTimeout(()=>d.remove(),3800)}}
 
 /* ---------- poisson qui nage ---------- */
 class Swimmer{

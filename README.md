@@ -21,6 +21,7 @@ Il n'y a pas de texte à lire, pas d'échec, pas de pub et pas d'achat intégré
 - La **Musique du récif** est un air de synthé original, joyeux et entraînant, composé pour le jeu et joué directement par le navigateur, sans fichier audio.
 - **Au clair de la lune** est l'air traditionnel, qui appartient au domaine public. Il est arrangé en instrumental dans le même style, et joué lui aussi par le navigateur.
 - Avec **Ma musique**, les parents choisissent un fichier audio sur leur appareil. Ce fichier reste dans le navigateur (IndexedDB) : il n'est jamais envoyé, publié ni ajouté à ce dépôt.
+- À chaque victoire, une petite fanfare originale de 2 secondes se joue, la musique de fond baisse pendant ce temps et tous les poissons à l'écran dansent.
 - Le choix de la musique et son volume se règlent dans le panneau des parents.
 
 ## Technique
