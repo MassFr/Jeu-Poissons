@@ -13,6 +13,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--oc);color:var(--ink);font-family:Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:none;cursor:pointer;padding:0;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.screen *,.singer,.swimmer,.spot,.item,.layer{touch-action:none}
+.screen button{touch-action:manipulation}
 .screen{position:fixed;inset:0;display:none;overflow:hidden;background:var(--oc)}
 .screen.on{display:block}
 .layer{position:absolute;inset:0}
@@ -774,6 +776,13 @@ function concert(st){
     later(()=>{busy=false;btn.disabled=false;say('À toi de jouer !')},t+300);
   });
 }
+
+/* empêche le zoom du double toucher et du pincement (certains navigateurs Android ignorent le réglage de la page) */
+let lastTouch=0;
+document.addEventListener('touchend',e=>{const t=e.timeStamp;if(t-lastTouch<400&&!e.target.closest('button,input,label,.vpanel'))e.preventDefault();lastTouch=t},{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1&&!e.target.closest('.vpanel'))e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>{if(!e.target.closest('.vpanel'))e.preventDefault()},{passive:false});
+['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
 
 /* état mémorisé */
 initDB();
